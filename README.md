@@ -1,85 +1,57 @@
-<!-- markdownlint-disable MD033 MD041 -->
-<div align="center">
-  <p><img src="docs/assets/logo.png" alt="SubBoost" width="96"></p>
-  <h1>SubBoost</h1>
-  <p>
-    <img src="https://img.shields.io/badge/platform-Linux%20%2B%20Docker-lightgrey.svg" alt="Platform: Linux + Docker">
-    <img src="https://img.shields.io/badge/version-2.12.0-green.svg" alt="Version 2.12.0">
-    <a href="https://subboost.org"><img src="https://img.shields.io/badge/app-subboost.org-brightgreen.svg" alt="Online app"></a>
-    <a href="https://docs.subboost.org"><img src="https://img.shields.io/badge/docs-subboost.org-blue.svg" alt="Documentation"></a>
-    <img src="https://img.shields.io/badge/image-GHCR-blue.svg" alt="GHCR image">
-  </p>
-  <p><strong><a href="README.md">English</a> | <a href="README-CN.md">中文</a></strong></p>
-</div>
-<!-- markdownlint-enable MD033 MD041 -->
+# SubBoost
 
-**SubBoost** is a **Clash/Mihomo subscription conversion, enhancement, and management** tool. It can convert airport subscriptions and self-hosted nodes into optimized aggregate subscriptions, then update them automatically. With the visual UI, you can configure advanced features such as **chained proxies, precise routing, DNS leak prevention, and multi-subscription aggregation** in one click.
+**English** | [简体中文](./README-CN.md)
 
-## Highlights & Use Cases
+SubBoost turns subscription URLs, YAML, and individual nodes into a single Clash/Mihomo configuration. Use the web interface to edit nodes, organize proxy groups, set routing and DNS options, and export YAML or save a subscription for automatic refresh.
 
-- **Subscription conversion**: Import subscription links, YAML files, node links, and other common formats.
-- **Node management**: Rename, delete, or configure listening ports for nodes in batches.
-- **Node filtering**: Build `filtered proxy groups` with only selected nodes by source, region, and custom rules.
-- **Chained proxies**: Configure chained proxies and `relay proxy groups` visually in one click.
-- **Precise routing**: Enable more than 30 common proxy groups and over 2,000 remote rule sets.
-- **Rule management**: Reorder rules for deeper customization by advanced users.
-- **DNS leak prevention**: The default `basic and DNS configuration` helps prevent DNS leaks.
-- **Automatic refresh**: Refresh subscriptions on a schedule and intelligently match nodes during refresh.
+This fork of [SubBoost/subboost](https://github.com/SubBoost/subboost) adds a dedicated Tailscale YAML source and configurable health checks. Set a default probe URL and interval in the advanced editor. A built-in, custom, or chain group that runs probes can override those values. Empty fields inherit the defaults.
 
-## Interface Preview
+![SubBoost configuration editor](docs/assets/screenshot-main.png)
 
-<p align="center">
-  <img src="docs/assets/screenshot-main.png" alt="SubBoost visual configuration interface" width="960">
-</p>
+## Run this fork with Docker Compose
 
-## Usage & Deployment
+Docker with Compose v2 is required. From the repository root, copy the template and replace its placeholders before starting the services. In the Compose network, the PostgreSQL hostname in `DATABASE_URL` is `db`, and its user, password, and database must match the `POSTGRES_*` settings.
 
-- Online entry: [No deployment required - direct access to the public service](https://subboost.org)
-- Deployment docs: [One-click deployment - pulls an image to build, faster with lower requirements](https://docs.subboost.org/deploy/one-click)
-- Deployment docs: [Advanced deployment - compiles from source, slower with higher requirements](https://docs.subboost.org/deploy/advanced)
-- Configuration guide: [Clash configuration simple enough for a paramecium: configure precise routing and chained proxies from the UI in one click](https://ryanvan.com/t/topic/59?u=ryan)
-
-## Development Notes
-
-Developers can start a local development environment from source:
-
-```bash
-npm ci
-npm run dev
+```sh
+cp local/local.env.example local/.env
+docker compose --env-file local/.env -f local/docker-compose.yml config --quiet
+docker compose --env-file local/.env -f local/docker-compose.yml up --build -d
 ```
 
-Common checks:
+Open `APP_URL` after the app becomes ready. The template binds `127.0.0.1:3000`. Use the upstream [deployment guide](https://docs.subboost.org/deploy/one-click) for details on initializing the administrator, using the installer, and running behind a reverse proxy. The upstream image and hosted site follow releases from SubBoost/subboost. Build from this checkout to run the fork's code.
 
-```bash
+| Setting | Purpose |
+| --- | --- |
+| `DATABASE_URL`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | Database connection and Compose PostgreSQL initialization |
+| `ENCRYPTION_KEY` | Protects persisted data such as saved source material. Back it up with the database. |
+| `JWT_SECRET`, `CRON_SECRET` | Sign-in sessions and scheduled-refresh authentication, respectively |
+| `LOCAL_SETUP_TOKEN` | Authorizes first-admin initialization |
+| `APP_URL`, `SUBBOOST_BIND_ADDRESS`, `SUBBOOST_PORT` | Public base URL and host-side listen address and port |
+| `TRUST_PROXY_HEADERS` | Trust forwarded client addresses only when the reverse proxy replaces those headers |
+
+Compose starts a Next.js application, PostgreSQL, and a scheduler that calls the application’s refresh endpoints. The named `subboost-local-db` volume stores PostgreSQL data. Back up the database and encryption key before upgrading. The image runs the checked-in Prisma migrations at startup. Keep the same Compose project and volume when rebuilding. Restoring to an older image may require restoring a compatible database backup.
+
+## Develop and validate
+
+This npm workspace contains the Next.js/Prisma app in `local/`, configuration generation in `packages/core`, the shared React UI in `packages/ui`, server-side helpers in `packages/server-core`, and shared configuration in `packages/config`. Use Node.js 24.22.1 or a newer 24.x release. The manifest also accepts 26.12.1 and later 26.x releases.
+
+```sh
+npm ci
+npm run local:db:generate
 npm run lint
-npm run test:unit
+npm run test:coverage
 npm run check:local-app
 ```
 
-## Links
+For a database-backed development session, provide a disposable PostgreSQL database and set `DATABASE_URL` for it. Choose your local environment values before applying migrations. The development server listens on `127.0.0.1:3001`.
 
-- Online entry: [https://subboost.org](https://subboost.org)
-- Deployment docs: [https://docs.subboost.org](https://docs.subboost.org)
-- Release announcements: [docs/release-notes.md](./docs/release-notes.md)
-- Changelog: [https://subboost.org/faq](https://subboost.org/faq)
-- Forum feedback: [LINUX DO](https://linux.do/) & [IDC Flare](https://idcflare.com/).
+```sh
+npm --workspace @subboost/local run db:migrate
+npm run dev
+```
 
-## Star History
-
-<a href="https://www.star-history.com/?repos=subboost%2Fsubboost&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=subboost/subboost&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=subboost/subboost&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=subboost/subboost&type=date&legend=top-left" />
- </picture>
-</a>
+[Contributing](./docs/CONTRIBUTING.md) · [Release notes](./docs/release-notes.md)
 
 ## License
 
-The public SubBoost source code is licensed under the [GNU Affero General Public License v3.0 only](./LICENSE).
-
-If you modify SubBoost and provide it to users over a network, AGPL-3.0 requires you to offer those users the corresponding source code. The public source entry is [SubBoost/subboost](https://github.com/SubBoost/subboost).
-
-## Disclaimer
-
-This project does not provide any proxy service and makes no guarantee about the availability or legality of third-party subscription content.
+SubBoost is licensed under [AGPL-3.0-only](./LICENSE). If you provide a modified version over a network, offer its users the corresponding source. See [third-party notices](./docs/THIRD_PARTY_NOTICES.md) and the [upstream repository](https://github.com/SubBoost/subboost).
