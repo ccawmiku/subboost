@@ -22,6 +22,12 @@ describe("proxy group name helpers", () => {
       hasEmojiPrefix: false,
       label: "🚀",
     });
+    expect(splitLeadingEmoji("1️⃣ 新加坡")).toEqual({
+      emoji: "1️⃣",
+      hasEmojiPrefix: true,
+      label: "新加坡",
+    });
+    expect(splitLeadingEmoji("1 Select")).toMatchObject({ hasEmojiPrefix: false });
     expect(splitLeadingEmoji("A Select")).toMatchObject({ hasEmojiPrefix: false });
     expect(splitLeadingEmoji("国内 服务")).toMatchObject({ hasEmojiPrefix: false });
   });
