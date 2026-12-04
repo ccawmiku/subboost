@@ -265,8 +265,8 @@ describe("ProxyGroupsCustomGroupsPanel", () => {
 
     const renameInput = mocks.captures.inputs.find((props: any) => props.autoFocus);
     expect(renameInput.value).toBe("Renamed ");
-    renameInput.onChange({ target: { value: "新加坡 VLESS" } });
-    expect(setters[4]).toHaveBeenCalledWith({ emoji: "1️⃣", name: "新加坡 VLESS" });
+    renameInput.onChange({ target: { value: "测试名称" } });
+    expect(setters[4]).toHaveBeenCalledWith({ emoji: "1️⃣", name: "测试名称" });
     renameInput.onKeyDown({ key: "Enter", nativeEvent: { isComposing: false } });
     expect(mocks.store.updateCustomProxyGroup).toHaveBeenCalledWith("custom-1", {
       name: "1️⃣ Renamed",
